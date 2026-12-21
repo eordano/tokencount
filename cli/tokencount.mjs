@@ -14,7 +14,7 @@ const HELP = `Usage: tokencount [options] [path...]
 Count tokens in files or stdin using LLM tokenizers.
 
 Options:
-  -m, --model <name>   Tokenizer model (default: claude)
+  -m, --model <name>   Tokenizer model (default: qwen4)
   -a, --all            Show counts for all models
   -r, --recursive      Recurse into directories
   --ignore <pattern>   Skip files/dirs matching pattern (repeatable)
@@ -33,7 +33,7 @@ that opens the web app with the text pre-filled. Use two files to
 get a side-by-side diff. Override the base URL with TOKEN_COUNT_URL.`;
 
 function parseArgs(argv) {
-  const args = { model: "claude", all: false, recursive: false, gitignore: true, ignore: [], share: false, help: false, paths: [] };
+  const args = { model: "qwen4", all: false, recursive: false, gitignore: true, ignore: [], share: false, help: false, paths: [] };
   let i = 0;
   while (i < argv.length) {
     const arg = argv[i];

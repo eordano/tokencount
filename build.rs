@@ -158,6 +158,10 @@ fn find_base(keys: &[u8], occupied: &[bool]) -> usize {
 /// `$TOKEN_COUNT_MODELS/o200k_base.tiktoken`.
 const O200K_URL: &str = "https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken";
 
+/// Qwen4's tiktoken BPE table (`RadixArk/Qwen4-35B-A3B-NVFP4/tiktoken.model`, 248,044 base tokens).
+const QWEN4_URL: &str =
+    "https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4/resolve/7d83fac3c8f038eebf69d6373e332853fb5001a7/tiktoken.model";
+
 /// HuggingFace tokenizer sources as `(embedded name, upstream repo)`.
 ///
 /// The embedded name is both the Rust const in `embedded_models.rs` and the
@@ -251,6 +255,28 @@ fn build_frozen_models(manifest_dir: &str, out_dir: &str) {
         }
     }
 
+    let qwen4_path = models_path.map(|d| d.join("qwen4.tiktoken"));
+    match qwen4_path.filter(|p| p.exists()) {
+        Some(path) => {
+            println!("cargo:rerun-if-changed={}", path.display());
+            let blob = build_tiktoken_frozen(&path);
+            let dest = out.join("qwen4_frozen.bin");
+            fs::write(&dest, &blob).expect("Failed to write qwen4_frozen.bin");
+            codegen.push_str(&format!(
+                "pub const QWEN4: Option<&[u8]> = Some(include_bytes!({}));\n",
+                out_dir_literal("qwen4_frozen.bin")
+            ));
+            embedded.push("qwen4");
+        }
+        None => {
+            codegen.push_str("pub const QWEN4: Option<&[u8]> = None;\n");
+            missing.push(Missing {
+                rel: "qwen4.tiktoken".to_string(),
+                url: QWEN4_URL.to_string(),
+            });
+        }
+    }
+
     for &(model, repo) in HF_MODELS {
         let const_name = model.to_uppercase();
         let tokenizer_path = models_path.map(|d| d.join(model).join("tokenizer.json"));
@@ -291,7 +317,7 @@ fn build_frozen_models(manifest_dir: &str, out_dir: &str) {
         }
         println!(
             "cargo:warning=TOKENCOUNT_ALLOW_PARTIAL is set: building a partial binary with \
-             {}/9 tokenizers ({}). The other {} exit with an error at runtime.",
+             {}/10 tokenizers ({}). The other {} exit with an error at runtime.",
             embedded.len(),
             embedded.join(", "),
             missing.len()

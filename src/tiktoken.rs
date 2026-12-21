@@ -22,15 +22,34 @@ const O200K_PAT: &str = concat!(
     r"|\s+",
 );
 
+/// The pre-tokenization regex for Qwen4 (RadixArk/Qwen4-35B-A3B-NVFP4 tokenization_qwen4.py).
+const QWEN4_PAT: &str = concat!(
+    r"(?i:'s|'t|'re|'ve|'m|'ll|'d)",
+    r"|[^\r\n\p{L}\p{N}]?[\p{L}\p{M}]+",
+    r"|\p{N}",
+    r"| ?[^\s\p{L}\p{M}\p{N}]+[\r\n]*",
+    r"|\s*[\r\n]+",
+    r"|\s+(?!\S)",
+    r"|\s+",
+);
+
 pub struct TiktokenTokenizer {
     regex: fancy_regex::Regex,
     data: &'static [u8],
 }
 
 impl TiktokenTokenizer {
-    pub fn new(data: &'static [u8]) -> Self {
-        let regex = fancy_regex::Regex::new(O200K_PAT).expect("invalid o200k regex");
+    pub fn with_pattern(data: &'static [u8], pat: &str) -> Self {
+        let regex = fancy_regex::Regex::new(pat).expect("invalid tiktoken regex");
         TiktokenTokenizer { regex, data }
+    }
+
+    pub fn new(data: &'static [u8]) -> Self {
+        Self::with_pattern(data, O200K_PAT)
+    }
+
+    pub fn new_qwen4(data: &'static [u8]) -> Self {
+        Self::with_pattern(data, QWEN4_PAT)
     }
 
     pub fn count_tokens(&self, text: &str) -> usize {

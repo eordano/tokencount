@@ -68,10 +68,10 @@ test("--help shows usage", () => {
   assert(out.includes("--all"), "should mention --all");
 });
 
-test("stdin with default model (claude)", () => {
-  const out = run("", { input: "Hello, world!" });
+test("stdin with default model (qwen4)", () => {
+  const out = run("", { input: "1234567890" });
   const count = parseInt(out.trim().split(/\s+/)[0], 10);
-  assert(count > 0, `token count should be > 0, got ${count}`);
+  assert(count === 10, `qwen4 should split 10 digits into 10 tokens, got ${count}`);
 });
 
 test("stdin with --model openai", () => {
@@ -83,9 +83,10 @@ test("stdin with --model openai", () => {
 test("stdin with --all shows all models", () => {
   const out = run("-a", { input: "Hello" });
   const lines = out.trim().split("\n");
-  assert(lines.length === 9, `expected 9 lines, got ${lines.length}`);
+  assert(lines.length === 10, `expected 10 lines, got ${lines.length}`);
   assert(out.includes("(claude)"), "should include claude");
   assert(out.includes("(openai)"), "should include openai");
+  assert(out.includes("(qwen4)"), "should include qwen4");
   assert(out.includes("(gemini)"), "should include gemini");
 });
 

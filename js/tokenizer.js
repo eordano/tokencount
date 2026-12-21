@@ -107,7 +107,7 @@ export function encodeTokens(text, name) {
 function loadHfLibrary() {
   if (state.hfLib) return Promise.resolve(state.hfLib);
   if (state.hfLibPromise) return state.hfLibPromise;
-  state.hfLibPromise = import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.0")
+  state.hfLibPromise = import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2")
     .then((mod) => {
       state.hfLib = mod.AutoTokenizer;
       return state.hfLib;

@@ -15,7 +15,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const MODEL_NAMES: &[&str] = &[
-    "claude", "openai", "gemini", "deepseek", "qwen", "llama", "mistral", "grok", "minimax",
+    "claude", "openai", "gemini", "deepseek", "qwen", "qwen4", "llama", "mistral", "grok",
+    "minimax",
 ];
 
 const DEFAULT_BASE_URL: &str = "https://tokencount.eordano.com/";
@@ -41,6 +42,7 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 struct Args {
     model: String,
     all: bool,
+    batch: bool,
     recursive: bool,
     gitignore: bool,
     ignore: Vec<String>,
@@ -53,8 +55,9 @@ struct Args {
 fn parse_args() -> Args {
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let mut args = Args {
-        model: "claude".to_string(),
+        model: "qwen4".to_string(),
         all: false,
+        batch: false,
         recursive: false,
         gitignore: true,
         ignore: Vec::new(),
@@ -73,6 +76,7 @@ fn parse_args() -> Args {
             "--no-gitignore" => args.gitignore = false,
             "-s" | "--share" => args.share = true,
             "-a" | "--all" => args.all = true,
+            "--batch" => args.batch = true,
             "--ignore" => {
                 i += 1;
                 if i >= argv.len() {
@@ -107,8 +111,9 @@ fn print_help() {
          Count tokens in files or stdin using LLM tokenizers.\n\
          \n\
          Options:\n\
-         \x20 -m, --model <name>   Tokenizer model (default: claude)\n\
+         \x20 -m, --model <name>   Tokenizer model (default: qwen4)\n\
          \x20 -a, --all            Show counts for all models\n\
+         \x20 --batch              Read JSON array of strings on stdin, emit JSON array of counts\n\
          \x20 -r, --recursive      Recurse into directories\n\
          \x20 --ignore <pattern>   Skip files/dirs matching pattern (repeatable)\n\
          \x20 --no-gitignore       Don't skip .gitignore'd files when recursing\n\
@@ -131,6 +136,7 @@ fn print_help() {
 fn embedded_data(name: &str) -> Option<&'static [u8]> {
     match name {
         "openai" => embedded::O200K,
+        "qwen4" => embedded::QWEN4,
         "gemini" => embedded::GEMINI,
         "deepseek" => embedded::DEEPSEEK,
         "qwen" => embedded::QWEN,
@@ -151,6 +157,13 @@ fn load_model(name: &str) -> Tokenizer {
                 std::process::exit(1);
             });
             Tokenizer::Tiktoken(tiktoken::TiktokenTokenizer::new(data))
+        }
+        "qwen4" => {
+            let data = embedded_data("qwen4").unwrap_or_else(|| {
+                eprintln!("Error: qwen4 model not embedded (build with TOKEN_COUNT_MODELS)");
+                std::process::exit(1);
+            });
+            Tokenizer::Tiktoken(tiktoken::TiktokenTokenizer::new_qwen4(data))
         }
         model => {
             let data = embedded_data(model).unwrap_or_else(|| {
@@ -402,6 +415,32 @@ fn main() {
             );
             std::process::exit(1);
         }
+    }
+
+    if args.batch {
+        let mut buf = String::new();
+        io::stdin().read_to_string(&mut buf).unwrap_or_else(|e| {
+            eprintln!("Error reading stdin: {}", e);
+            std::process::exit(1);
+        });
+        let texts: Vec<String> = serde_json::from_str(&buf).unwrap_or_else(|e| {
+            eprintln!("Error parsing JSON string array on stdin: {}", e);
+            std::process::exit(1);
+        });
+        let tok = load_model(model_names[0]);
+        let counts: Vec<usize> = if texts.len() > 1 {
+            std::thread::scope(|s| {
+                let handles: Vec<_> = texts
+                    .iter()
+                    .map(|text| s.spawn(|| tok.count_tokens(text)))
+                    .collect();
+                handles.into_iter().map(|h| h.join().unwrap()).collect()
+            })
+        } else {
+            texts.iter().map(|text| tok.count_tokens(text)).collect()
+        };
+        println!("{}", serde_json::to_string(&counts).unwrap());
+        return;
     }
 
     struct Input {

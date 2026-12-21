@@ -85,9 +85,9 @@
           pname = "tokencount-js";
           inherit (packageJson) version;
           src = jsSrc;
-          pnpm = pkgs.pnpm_12;
+          pnpm = pkgs.callPackage ./pnpm.nix { };
           fetcherVersion = 4;
-          hash = "sha256-NOz5YYByMLpOyEw/QrhIUzCJw2sPFH1hFmyPXKktN5w=";
+          hash = "sha256-xDf+qUHJr6qR3/VGKzhWDqGgcFiefx+agXbE9CE7+ns=";
         };
 
       pnpmBuild =
@@ -99,7 +99,7 @@
             src = jsSrc;
             nativeBuildInputs = [
               pkgs.nodejs_26
-              pkgs.pnpm_12
+              (pkgs.callPackage ./pnpm.nix { })
               pkgs.pnpmConfigHook
             ];
             buildInputs = [ pkgs.nodejs_26 ];
@@ -212,6 +212,10 @@
             url = "https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken";
             hash = "sha256-RGqVOMtsNI41FhINfAiwn1fDZJXirP/+WaW/iwz7Gi0=";
           };
+          qwen4Data = pkgs.fetchurl {
+            url = "https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4/resolve/7d83fac3c8f038eebf69d6373e332853fb5001a7/tiktoken.model";
+            hash = "sha256-CWKnBeMbvkoifv0oAXJArZc3ilrrFuoPoLgYBI3acxU=";
+          };
           copyHfModels = builtins.concatStringsSep "\n" (
             nixpkgs.lib.mapAttrsToList (repo: dir: ''
               mkdir -p $out/${dir}
@@ -222,6 +226,7 @@
         pkgs.runCommand "tokencount-rust-models" { } ''
           mkdir -p $out
           cp ${o200kData} $out/o200k_base.tiktoken
+          cp ${qwen4Data} $out/qwen4.tiktoken
           ${copyHfModels}
         '';
     in
@@ -247,7 +252,7 @@
           let
             e2eInputs = [
               pkgs.nodejs_26
-              pkgs.pnpm_12
+              (pkgs.callPackage ./pnpm.nix { })
               pkgs.python3
               pkgs.chromium
             ];
@@ -368,7 +373,7 @@
           default = pkgs.mkShell {
             packages = [
               pkgs.nodejs_26
-              pkgs.pnpm_12
+              (pkgs.callPackage ./pnpm.nix { })
               pkgs.python3
               pkgs.cargo
               pkgs.rustc

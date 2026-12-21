@@ -15,7 +15,7 @@ env.useFSCache = false;
 
 export const MODEL_NAMES = [
   "claude", "openai", "gemini", "deepseek",
-  "qwen", "llama", "mistral", "grok", "minimax",
+  "qwen", "qwen4", "llama", "mistral", "grok", "minimax",
 ];
 
 // HF model directory names (must match build-cli.mjs output)
@@ -23,6 +23,7 @@ const HF_MODELS = {
   gemini:   "gemini",
   deepseek: "deepseek",
   qwen:     "qwen",
+  qwen4:    "qwen4",
   minimax:  "minimax",
   llama:    "llama",
   mistral:  "mistral",

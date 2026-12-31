@@ -79,15 +79,24 @@
         ];
       };
 
+      pnpmSrc = nixpkgs.lib.fileset.toSource {
+        root = ./.;
+        fileset = nixpkgs.lib.fileset.unions [
+          ./package.json
+          ./pnpm-lock.yaml
+          ./pnpm-workspace.yaml
+        ];
+      };
+
       pnpmDeps =
         { pkgs }:
         pkgs.fetchPnpmDeps {
           pname = "tokencount-js";
-          inherit (packageJson) version;
-          src = jsSrc;
+          version = "0";
+          src = pnpmSrc;
           pnpm = pkgs.callPackage ./pnpm.nix { };
           fetcherVersion = 4;
-          hash = "sha256-xDf+qUHJr6qR3/VGKzhWDqGgcFiefx+agXbE9CE7+ns=";
+          hash = "sha256-0rneSRFf64sHkr9hA7xyLuHzNJmQaEEcbNBRhDQxW0c=";
         };
 
       pnpmBuild =
